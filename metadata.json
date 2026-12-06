@@ -1,0 +1,6 @@
+{
+  "name": "Immortal Path",
+  "description": "Game RPG idle kultivasi Xianxia dengan sistem tempa peti tak terbatas, terobosan alam kultivasi, roh artefak, dan pertarungan otomatis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,143 @@
+{
+  "entities": {
+    "CultivatorProfile": {
+      "title": "CultivatorProfile",
+      "description": "Core immortal cultivation progress, resources, furnace level, and battle stage state for a player.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "cultivatorName": { "type": "string", "description": "Display name of the cultivator (2-30 chars)." },
+        "realmIndex": { "type": "integer", "description": "Current cultivation realm index (0-7)." },
+        "realmSubStage": { "type": "integer", "description": "Sub-stage layer within the realm (1-10)." },
+        "cultivationExp": { "type": "integer", "description": "Accumulated spiritual Qi experience." },
+        "furnaceLevel": { "type": "integer", "description": "Artifact Spirit Furnace level (1-50)." },
+        "furnaceExp": { "type": "integer", "description": "Progress toward next furnace level." },
+        "spiritStones": { "type": "integer", "description": "Spirit Stones currency." },
+        "immortalJades": { "type": "integer", "description": "Immortal Jades currency." },
+        "forgingEssence": { "type": "integer", "description": "Available chest/furnace forging charges." },
+        "currentStage": { "type": "integer", "description": "Current Demon Trial battle stage (1-500)." },
+        "highestStage": { "type": "integer", "description": "Highest cleared Demon Trial stage (1-500)." },
+        "totalForged": { "type": "integer", "description": "Lifetime count of forged artifacts." },
+        "autoForgeUnlocked": { "type": "boolean", "description": "Whether continuous auto-forging is unlocked." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server last update timestamp." }
+      },
+      "required": [
+        "userId",
+        "cultivatorName",
+        "realmIndex",
+        "realmSubStage",
+        "cultivationExp",
+        "furnaceLevel",
+        "furnaceExp",
+        "spiritStones",
+        "immortalJades",
+        "forgingEssence",
+        "currentStage",
+        "highestStage",
+        "totalForged",
+        "autoForgeUnlocked",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EquipmentItem": {
+      "title": "EquipmentItem",
+      "description": "Equipped Xianxia artifact in one of the six equipment slots.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "slot": {
+          "type": "string",
+          "enum": ["WEAPON", "ROBE", "CROWN", "TALISMAN", "BOOTS", "RING"],
+          "description": "Equipment slot enum."
+        },
+        "name": { "type": "string", "description": "Artifact name (1-50 chars)." },
+        "rarity": {
+          "type": "string",
+          "enum": ["MORTAL", "SPIRIT", "MYSTIC", "EARTH", "HEAVEN", "IMMORTAL", "DIVINE"],
+          "description": "Rarity tier enum."
+        },
+        "level": { "type": "integer", "description": "Artifact forging level." },
+        "atkBonus": { "type": "integer", "description": "Attack bonus." },
+        "hpBonus": { "type": "integer", "description": "Health bonus." },
+        "defBonus": { "type": "integer", "description": "Defense bonus." },
+        "spdBonus": { "type": "integer", "description": "Speed bonus." },
+        "critPercent": { "type": "integer", "description": "Critical strike percentage (0-100)." },
+        "lifestealPercent": { "type": "integer", "description": "Lifesteal percentage (0-100)." },
+        "powerScore": { "type": "integer", "description": "Combat power rating." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": [
+        "userId",
+        "slot",
+        "name",
+        "rarity",
+        "level",
+        "atkBonus",
+        "hpBonus",
+        "defBonus",
+        "spdBonus",
+        "critPercent",
+        "lifestealPercent",
+        "powerScore",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ArtifactSpirit": {
+      "title": "ArtifactSpirit",
+      "description": "Companion spirit or divine beast unlocked by the cultivator.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "templateId": { "type": "string", "description": "Canonical spirit identifier." },
+        "name": { "type": "string", "description": "Spirit name." },
+        "title": { "type": "string", "description": "Spirit title." },
+        "rarity": {
+          "type": "string",
+          "enum": ["SPIRIT", "MYSTIC", "EARTH", "HEAVEN", "IMMORTAL", "DIVINE"],
+          "description": "Spirit rarity."
+        },
+        "level": { "type": "integer", "description": "Spirit cultivation level (1-100)." },
+        "atkPercent": { "type": "integer", "description": "Attack aura multiplier percent." },
+        "hpPercent": { "type": "integer", "description": "HP aura multiplier percent." },
+        "skillName": { "type": "string", "description": "Active battle skill name." },
+        "skillDesc": { "type": "string", "description": "Active battle skill description." },
+        "deployed": { "type": "boolean", "description": "Whether spirit is currently deployed in battle." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": [
+        "userId",
+        "templateId",
+        "name",
+        "title",
+        "rarity",
+        "level",
+        "atkPercent",
+        "hpPercent",
+        "skillName",
+        "skillDesc",
+        "deployed",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/CultivatorProfile" },
+      "description": "Cultivator profile and progression document."
+    },
+    "/users/{userId}/equipment/{slotId}": {
+      "schema": { "$ref": "#/entities/EquipmentItem" },
+      "description": "Equipped gear items per slot for the cultivator."
+    },
+    "/users/{userId}/spirits/{spiritId}": {
+      "schema": { "$ref": "#/entities/ArtifactSpirit" },
+      "description": "Unlocked companion artifact spirits for the cultivator."
+    }
+  }
+}

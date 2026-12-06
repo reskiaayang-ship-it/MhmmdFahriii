@@ -1,0 +1,199 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCultivatorProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.cultivatorName is string && data.cultivatorName.size() >= 2 && data.cultivatorName.size() <= 30 &&
+             data.realmIndex is int && data.realmIndex >= 0 && data.realmIndex <= 7 &&
+             data.realmSubStage is int && data.realmSubStage >= 1 && data.realmSubStage <= 10 &&
+             data.cultivationExp is int && data.cultivationExp >= 0 &&
+             data.furnaceLevel is int && data.furnaceLevel >= 1 && data.furnaceLevel <= 50 &&
+             data.furnaceExp is int && data.furnaceExp >= 0 &&
+             data.spiritStones is int && data.spiritStones >= 0 &&
+             data.immortalJades is int && data.immortalJades >= 0 &&
+             data.forgingEssence is int && data.forgingEssence >= 0 &&
+             data.currentStage is int && data.currentStage >= 1 && data.currentStage <= 500 &&
+             data.highestStage is int && data.highestStage >= 1 && data.highestStage <= 500 &&
+             data.totalForged is int && data.totalForged >= 0 &&
+             data.autoForgeUnlocked is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidEquipmentSlot(slot) {
+      return slot in ['WEAPON', 'ROBE', 'CROWN', 'TALISMAN', 'BOOTS', 'RING'];
+    }
+
+    function isValidRarity(rarity) {
+      return rarity in ['MORTAL', 'SPIRIT', 'MYSTIC', 'EARTH', 'HEAVEN', 'IMMORTAL', 'DIVINE'];
+    }
+
+    function isValidEquipmentItem(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.slot is string && isValidEquipmentSlot(data.slot) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 50 &&
+             data.rarity is string && isValidRarity(data.rarity) &&
+             data.level is int && data.level >= 1 && data.level <= 1000 &&
+             data.atkBonus is int && data.atkBonus >= 0 &&
+             data.hpBonus is int && data.hpBonus >= 0 &&
+             data.defBonus is int && data.defBonus >= 0 &&
+             data.spdBonus is int && data.spdBonus >= 0 &&
+             data.critPercent is int && data.critPercent >= 0 && data.critPercent <= 100 &&
+             data.lifestealPercent is int && data.lifestealPercent >= 0 && data.lifestealPercent <= 100 &&
+             data.powerScore is int && data.powerScore >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSpiritRarity(rarity) {
+      return rarity in ['SPIRIT', 'MYSTIC', 'EARTH', 'HEAVEN', 'IMMORTAL', 'DIVINE'];
+    }
+
+    function isValidArtifactSpirit(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.templateId is string && data.templateId.size() >= 1 && data.templateId.size() <= 40 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 50 &&
+             data.rarity is string && isValidSpiritRarity(data.rarity) &&
+             data.level is int && data.level >= 1 && data.level <= 100 &&
+             data.atkPercent is int && data.atkPercent >= 0 && data.atkPercent <= 500 &&
+             data.hpPercent is int && data.hpPercent >= 0 && data.hpPercent <= 500 &&
+             data.skillName is string && data.skillName.size() >= 1 && data.skillName.size() <= 40 &&
+             data.skillDesc is string && data.skillDesc.size() >= 1 && data.skillDesc.size() <= 120 &&
+             data.deployed is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'cultivatorName', 'realmIndex', 'realmSubStage',
+                         'cultivationExp', 'furnaceLevel', 'furnaceExp', 'spiritStones',
+                         'immortalJades', 'forgingEssence', 'currentStage', 'highestStage',
+                         'totalForged', 'autoForgeUnlocked', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'cultivatorName', 'realmIndex', 'realmSubStage',
+                         'cultivationExp', 'furnaceLevel', 'furnaceExp', 'spiritStones',
+                         'immortalJades', 'forgingEssence', 'currentStage', 'highestStage',
+                         'totalForged', 'autoForgeUnlocked', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCultivatorProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidCultivatorProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'cultivatorName', 'realmIndex', 'realmSubStage',
+                         'cultivationExp', 'furnaceLevel', 'furnaceExp', 'spiritStones',
+                         'immortalJades', 'forgingEssence', 'currentStage', 'highestStage',
+                         'totalForged', 'autoForgeUnlocked', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /equipment/{slotId} {
+        allow get: if isSignedIn() && isValidId(slotId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(slotId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'slot', 'name', 'rarity', 'level',
+                           'atkBonus', 'hpBonus', 'defBonus', 'spdBonus',
+                           'critPercent', 'lifestealPercent', 'powerScore',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'slot', 'name', 'rarity', 'level',
+                           'atkBonus', 'hpBonus', 'defBonus', 'spdBonus',
+                           'critPercent', 'lifestealPercent', 'powerScore',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidEquipmentItem(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(slotId) &&
+                         request.auth.uid == userId &&
+                         isValidEquipmentItem(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().slot == existing().slot &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'rarity', 'level',
+                           'atkBonus', 'hpBonus', 'defBonus', 'spdBonus',
+                           'critPercent', 'lifestealPercent', 'powerScore', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(slotId) && request.auth.uid == userId;
+      }
+
+      match /spirits/{spiritId} {
+        allow get: if isSignedIn() && isValidId(spiritId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(spiritId) &&
+                         request.auth.uid == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'templateId', 'name', 'title', 'rarity',
+                           'level', 'atkPercent', 'hpPercent', 'skillName',
+                           'skillDesc', 'deployed', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'templateId', 'name', 'title', 'rarity',
+                           'level', 'atkPercent', 'hpPercent', 'skillName',
+                           'skillDesc', 'deployed', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidArtifactSpirit(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(spiritId) &&
+                         request.auth.uid == userId &&
+                         isValidArtifactSpirit(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().templateId == existing().templateId &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['level', 'atkPercent', 'hpPercent', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['deployed', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['level', 'atkPercent', 'hpPercent', 'deployed', 'updatedAt'])
+                         );
+
+        allow delete: if isSignedIn() && isValidId(spiritId) && request.auth.uid == userId;
+      }
+    }
+  }
+}
